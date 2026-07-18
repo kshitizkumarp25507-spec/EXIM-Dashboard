@@ -1,0 +1,498 @@
+
+<h2 class="sr-only">India Export Trade Intelligence Dashboard — upload an Excel file to explore KPIs, trends, and trade analysis across exporters, destinations, HS codes, and shipment modes.</h2>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Outfit',sans-serif;}
+.dash{background:var(--color-background-tertiary);min-height:100vh;padding:0;}
+.topbar{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.logo{width:32px;height:32px;background:#1D9E75;border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.logo svg{width:18px;height:18px;fill:white;}
+.title{font-size:15px;font-weight:500;color:var(--color-text-primary);}
+.subtitle{font-size:12px;color:var(--color-text-secondary);}
+.upload-btn{background:#1D9E75;color:white;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-family:'Outfit',sans-serif;cursor:pointer;display:flex;align-items:center;gap:6px;}
+.upload-btn:hover{background:#0F6E56;}
+#file-input{display:none;}
+.filter-bar{background:var(--color-background-primary);border-bottom:0.5px solid var(--color-border-tertiary);padding:10px 24px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+.filter-label{font-size:11px;color:var(--color-text-secondary);text-transform:uppercase;letter-spacing:0.06em;font-weight:500;}
+select{font-family:'Outfit',sans-serif;font-size:12px;padding:5px 10px;border:0.5px solid var(--color-border-tertiary);border-radius:6px;background:var(--color-background-secondary);color:var(--color-text-primary);cursor:pointer;}
+select:focus{outline:none;border-color:var(--color-border-secondary);}
+.timeline{display:flex;align-items:center;gap:6px;}
+.timeline input[type=range]{width:120px;}
+.timeline-val{font-size:12px;font-weight:500;color:var(--color-text-primary);font-family:'DM Mono',monospace;min-width:38px;}
+.filter-sep{width:0.5px;height:24px;background:var(--color-border-tertiary);}
+.main{padding:16px 24px;display:flex;flex-direction:column;gap:14px;}
+.kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;}
+.kpi{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:10px;padding:14px 16px;position:relative;overflow:hidden;}
+.kpi-icon{position:absolute;right:12px;top:12px;width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;}
+.kpi-label{font-size:11px;color:var(--color-text-secondary);font-weight:400;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.05em;}
+.kpi-val{font-size:22px;font-weight:600;color:var(--color-text-primary);font-family:'DM Mono',monospace;line-height:1;}
+.kpi-sub{font-size:11px;color:var(--color-text-secondary);margin-top:5px;}
+.kpi-trend{font-size:11px;font-weight:500;margin-top:4px;}
+.kpi-trend.up{color:#1D9E75;}
+.kpi-trend.dn{color:#D85A30;}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.charts-grid.three{grid-template-columns:2fr 1fr;}
+.card{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:10px;padding:16px;}
+.card-title{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;}
+.card-sub{font-size:11px;color:var(--color-text-secondary);margin-bottom:12px;}
+.chart-wrap{position:relative;}
+.full-card{grid-column:1/-1;}
+.state-msg{display:flex;flex-direction:column;align-items:center;justify-content:center;height:220px;gap:10px;}
+.state-msg .icon{width:40px;height:40px;background:var(--color-background-secondary);border-radius:10px;display:flex;align-items:center;justify-content:center;}
+.state-msg p{font-size:13px;color:var(--color-text-secondary);text-align:center;max-width:260px;}
+.bar-horiz{display:flex;flex-direction:column;gap:6px;}
+.bar-row{display:grid;grid-template-columns:110px 1fr 60px;align-items:center;gap:8px;}
+.bar-name{font-size:11px;color:var(--color-text-secondary);text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bar-track{background:var(--color-background-secondary);border-radius:4px;height:14px;overflow:hidden;}
+.bar-fill{height:100%;border-radius:4px;transition:width 0.5s ease;}
+.bar-val{font-size:11px;font-family:'DM Mono',monospace;color:var(--color-text-primary);text-align:right;}
+.table-wrap{overflow-x:auto;}
+table.data-tbl{width:100%;border-collapse:collapse;font-size:12px;}
+table.data-tbl th{font-size:11px;color:var(--color-text-secondary);font-weight:400;text-transform:uppercase;letter-spacing:0.05em;padding:6px 8px;border-bottom:0.5px solid var(--color-border-tertiary);text-align:left;}
+table.data-tbl td{padding:7px 8px;border-bottom:0.5px solid var(--color-border-tertiary);color:var(--color-text-primary);font-family:'DM Mono',monospace;font-size:11px;}
+table.data-tbl tr:last-child td{border-bottom:none;}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;}
+.badge-teal{background:#E1F5EE;color:#0F6E56;}
+.badge-amber{background:#FAEEDA;color:#854F0B;}
+.badge-coral{background:#FAECE7;color:#993C1D;}
+.badge-blue{background:#E6F1FB;color:#185FA5;}
+.scatter-tooltip{position:absolute;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:6px;padding:8px 10px;font-size:11px;pointer-events:none;display:none;z-index:10;}
+.sankey-wrap{overflow-x:auto;}
+.legend-row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--color-text-secondary);}
+.legend-dot{width:9px;height:9px;border-radius:2px;}
+</style>
+
+<div class="dash">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 3h2v-2h-2v-2h-2v2h-2v2h2v2h2v2h2v-2h2v-2h-2z"/></svg></div>
+      <div>
+        <div class="title">Trade Intelligence Dashboard</div>
+        <div class="subtitle">India Export Analytics</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span id="data-status" style="font-size:12px;color:var(--color-text-secondary);">No data loaded</span>
+      <button class="upload-btn" onclick="document.getElementById('file-input').click()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Upload Excel
+      </button>
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <span class="filter-label">Filters</span>
+    <select id="f-year" onchange="applyFilters()"><option value="">All Years</option></select>
+    <div class="filter-sep"></div>
+    <select id="f-month" onchange="applyFilters()"><option value="">All Months</option></select>
+    <div class="filter-sep"></div>
+    <select id="f-country" onchange="applyFilters()"><option value="">All Destinations</option></select>
+    <div class="filter-sep"></div>
+    <select id="f-mode" onchange="applyFilters()"><option value="">All Shipment Modes</option></select>
+    <div class="filter-sep"></div>
+    <select id="f-hs2" onchange="applyFilters()"><option value="">All HS2</option></select>
+    <div class="filter-sep"></div>
+    <div class="timeline">
+      <span class="filter-label">FOB Range</span>
+      <input type="range" id="fob-min" min="0" max="100" value="0" step="1" oninput="applyFilters()">
+      <span class="timeline-val" id="fob-min-val">0</span>
+      <span style="font-size:11px;color:var(--color-text-secondary);">—</span>
+      <input type="range" id="fob-max" min="0" max="100" value="100" step="1" oninput="applyFilters()">
+      <span class="timeline-val" id="fob-max-val">Max</span>
+    </div>
+    <button onclick="resetFilters()" style="margin-left:auto;font-size:11px;padding:4px 10px;border:0.5px solid var(--color-border-tertiary);border-radius:6px;background:transparent;color:var(--color-text-secondary);cursor:pointer;">Reset</button>
+  </div>
+
+  <div class="main">
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#E1F5EE;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0F6E56" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+        <div class="kpi-label">Total FOB Value</div>
+        <div class="kpi-val" id="k-fob">—</div>
+        <div class="kpi-sub" id="k-fob-sub">USD</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#E6F1FB;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div>
+        <div class="kpi-label">Total Shipments</div>
+        <div class="kpi-val" id="k-ship">—</div>
+        <div class="kpi-sub" id="k-ship-sub">transactions</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#FAEEDA;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#854F0B" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+        <div class="kpi-label">Unique Exporters</div>
+        <div class="kpi-val" id="k-exp">—</div>
+        <div class="kpi-sub" id="k-exp-sub">active exporters</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#FAECE7;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#993C1D" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+        <div class="kpi-label">Destination Countries</div>
+        <div class="kpi-val" id="k-dest">—</div>
+        <div class="kpi-sub" id="k-dest-sub">unique markets</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-icon" style="background:#EEEDFE;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#534AB7" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+        <div class="kpi-label">Avg Unit Price</div>
+        <div class="kpi-val" id="k-avg">—</div>
+        <div class="kpi-sub" id="k-avg-sub">USD per unit</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">FOB value over time</div>
+        <div class="card-sub">Monthly export value trend (USD)</div>
+        <div class="chart-wrap" style="height:220px;">
+          <canvas id="ch-trend" role="img" aria-label="Monthly FOB export value trend">Upload data to view trend.</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Top destination countries</div>
+        <div class="card-sub">By total FOB value</div>
+        <div id="bar-countries" class="bar-horiz" style="margin-top:8px;">
+          <div class="state-msg"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div><p>Upload an Excel file to see destination breakdown</p></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-grid three">
+      <div class="card">
+        <div class="card-title">HS Code product mix</div>
+        <div class="card-sub">Top 8 HS2 chapters by shipment count</div>
+        <div id="legend-hs" class="legend-row"></div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="ch-hs" role="img" aria-label="HS code product mix donut chart">Upload data to view.</canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Shipment mode split</div>
+        <div class="card-sub">Sea / Air / Land / Other</div>
+        <div id="legend-mode" class="legend-row"></div>
+        <div class="chart-wrap" style="height:200px;">
+          <canvas id="ch-mode" role="img" aria-label="Shipment mode distribution">Upload data to view.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">Unit price vs FOB value — bubble analysis</div>
+        <div class="card-sub">Each bubble = HS2 chapter. Size = shipment count. Reveals pricing clusters.</div>
+        <div class="chart-wrap" style="height:240px;">
+          <canvas id="ch-bubble" role="img" aria-label="Unit price vs FOB value bubble chart by HS2">Upload data to view.</canvas>
+        </div>
+        <div id="bubble-tooltip" class="scatter-tooltip"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Top exporters deep-dive</div>
+        <div class="card-sub">Ranked by FOB value with shipment count</div>
+        <div class="table-wrap" style="max-height:240px;overflow-y:auto;">
+          <table class="data-tbl" id="tbl-exporters">
+            <thead><tr><th>#</th><th>Exporter</th><th>FOB (USD)</th><th>Shipments</th><th>Avg Unit $</th></tr></thead>
+            <tbody id="tbl-exp-body"><tr><td colspan="5" style="text-align:center;padding:24px;color:var(--color-text-secondary);">Upload data to view</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card full-card">
+      <div class="card-title">Port × Mode flow matrix</div>
+      <div class="card-sub">Shipment volume heatmap across Indian ports and transport modes — darker = higher volume</div>
+      <div id="heatmap-wrap" style="overflow-x:auto;margin-top:8px;">
+        <div class="state-msg" style="height:160px;"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div><p>Upload data to view port × mode heatmap</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let RAW=[], FILTERED=[];
+let charts={};
+const PALETTE=['#1D9E75','#378ADD','#D85A30','#BA7517','#7F77DD','#D4537E','#639922','#E24B4A','#0F6E56','#185FA5','#993C1D','#3C3489'];
+const MONTH_NAMES=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+document.getElementById('file-input').addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f)return;
+  document.getElementById('data-status').textContent='Loading…';
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      let rows=[];
+      if(f.name.endsWith('.csv')){
+        const text=ev.target.result;
+        const lines=text.split('\n');
+        const hdr=lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,''));
+        for(let i=1;i<lines.length;i++){
+          if(!lines[i].trim())continue;
+          const cols=lines[i].split(',');
+          const obj={};
+          hdr.forEach((h,j)=>obj[h]=(cols[j]||'').trim().replace(/^"|"$/g,''));
+          rows.push(obj);
+        }
+      }else{
+        const wb=XLSX.read(ev.target.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      }
+      RAW=rows;
+      document.getElementById('data-status').textContent=RAW.length.toLocaleString()+' rows loaded';
+      buildFilters();
+      applyFilters();
+    }catch(err){document.getElementById('data-status').textContent='Error reading file';}
+  };
+  if(f.name.endsWith('.csv'))reader.readAsText(f);
+  else reader.readAsArrayBuffer(f);
+});
+
+function g(row,keys){for(const k of keys){const v=row[k]; if(v!==undefined&&v!=='')return v;} return '';}
+function fob(row){const v=parseFloat(g(row,['FOB Value (USD)','FOB Value','fob_value']));return isNaN(v)?0:v;}
+function unitPrice(row){const v=parseFloat(g(row,['Unit Price (USD)','Unit Price','unit_price']));return isNaN(v)?0:v;}
+function qty(row){const v=parseFloat(g(row,['Quantity','quantity','qty']));return isNaN(v)?0:v;}
+function country(row){return (g(row,['Destination Country','destination_country','DestinationCountry'])||'').toString().trim();}
+function exporter(row){return (g(row,['Exporter Name','exporter_name','ExporterName'])||'').toString().trim();}
+function mode(row){return (g(row,['Shipment Mode','shipment_mode','ShipmentMode'])||'').toString().trim();}
+function hs2(row){return (g(row,['Hscode (2 Digit)','Hs Code 2','hs2','HS2'])||g(row,['HS Code'])||'').toString().trim().substring(0,2);}
+function portName(row){return (g(row,['Indian Port','indian_port','IndianPort'])||'').toString().trim();}
+function getYear(row){const v=g(row,['Year','year']);if(v)return v.toString().trim();const d=g(row,['Date','date']);if(d){const y=new Date(d).getFullYear();if(!isNaN(y))return y.toString();}return '';}
+function getMonth(row){const v=g(row,['Month','month']);if(v){const n=parseInt(v);if(!isNaN(n))return n;}const d=g(row,['Date','date']);if(d){const m=new Date(d).getMonth()+1;if(!isNaN(m))return m;}return null;}
+
+function buildFilters(){
+  const years=[...new Set(RAW.map(getYear).filter(Boolean))].sort();
+  const months=[...new Set(RAW.map(getMonth).filter(Boolean))].sort((a,b)=>a-b);
+  const countries=[...new Set(RAW.map(country).filter(Boolean))].sort();
+  const modes=[...new Set(RAW.map(mode).filter(Boolean))].sort();
+  const hs2s=[...new Set(RAW.map(hs2).filter(Boolean))].sort();
+  const fobs=RAW.map(fob).filter(v=>v>0).sort((a,b)=>a-b);
+  const minFob=fobs[0]||0, maxFob=fobs[fobs.length-1]||1;
+  fillSelect('f-year',years);
+  fillSelect('f-month',months.map(m=>({val:m,label:MONTH_NAMES[m-1]||m})));
+  fillSelect('f-country',countries);
+  fillSelect('f-mode',modes);
+  fillSelect('f-hs2',hs2s);
+  const fobMinEl=document.getElementById('fob-min');
+  const fobMaxEl=document.getElementById('fob-max');
+  fobMinEl.min=0;fobMinEl.max=100;fobMinEl.value=0;
+  fobMaxEl.min=0;fobMaxEl.max=100;fobMaxEl.value=100;
+  window._fobMin=minFob;window._fobMax=maxFob;
+  document.getElementById('fob-min-val').textContent=fmt(minFob);
+  document.getElementById('fob-max-val').textContent=fmt(maxFob);
+}
+
+function fillSelect(id,items){
+  const sel=document.getElementById(id);
+  const first=sel.options[0];
+  sel.innerHTML='';
+  sel.appendChild(first);
+  items.forEach(item=>{
+    const opt=document.createElement('option');
+    if(typeof item==='object'){opt.value=item.val;opt.textContent=item.label;}
+    else{opt.value=item;opt.textContent=item;}
+    sel.appendChild(opt);
+  });
+}
+
+function applyFilters(){
+  if(!RAW.length)return;
+  const yr=document.getElementById('f-year').value;
+  const mn=document.getElementById('f-month').value;
+  const ct=document.getElementById('f-country').value;
+  const md=document.getElementById('f-mode').value;
+  const hs=document.getElementById('f-hs2').value;
+  const fobMinPct=parseInt(document.getElementById('fob-min').value)/100;
+  const fobMaxPct=parseInt(document.getElementById('fob-max').value)/100;
+  const globalMin=window._fobMin||0, globalMax=window._fobMax||1e12;
+  const fobLow=globalMin+(globalMax-globalMin)*fobMinPct;
+  const fobHigh=globalMin+(globalMax-globalMin)*fobMaxPct;
+  document.getElementById('fob-min-val').textContent=fmt(fobLow);
+  document.getElementById('fob-max-val').textContent=fmt(fobHigh);
+  FILTERED=RAW.filter(r=>{
+    if(yr&&getYear(r)!==yr)return false;
+    if(mn&&String(getMonth(r))!==String(mn))return false;
+    if(ct&&country(r)!==ct)return false;
+    if(md&&mode(r)!==md)return false;
+    if(hs&&hs2(r)!==hs)return false;
+    const f=fob(r);
+    if(f>0&&(f<fobLow||f>fobHigh))return false;
+    return true;
+  });
+  renderAll();
+}
+
+function resetFilters(){
+  ['f-year','f-month','f-country','f-mode','f-hs2'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fob-min').value=0;
+  document.getElementById('fob-max').value=100;
+  applyFilters();
+}
+
+function fmt(v){if(v>=1e9)return '$'+(v/1e9).toFixed(2)+'B';if(v>=1e6)return '$'+(v/1e6).toFixed(2)+'M';if(v>=1e3)return '$'+(v/1e3).toFixed(1)+'K';return '$'+Math.round(v).toLocaleString();}
+function fmtN(v){if(v>=1e9)return (v/1e9).toFixed(2)+'B';if(v>=1e6)return (v/1e6).toFixed(2)+'M';if(v>=1e3)return (v/1e3).toFixed(1)+'K';return Math.round(v).toLocaleString();}
+
+function renderAll(){
+  renderKPIs();
+  renderTrend();
+  renderCountries();
+  renderHS();
+  renderMode();
+  renderBubble();
+  renderExporterTable();
+  renderHeatmap();
+}
+
+function renderKPIs(){
+  const d=FILTERED;
+  const totalFob=d.reduce((s,r)=>s+fob(r),0);
+  const uniqueExp=new Set(d.map(exporter).filter(Boolean)).size;
+  const uniqueDest=new Set(d.map(country).filter(Boolean)).size;
+  const prices=d.map(unitPrice).filter(v=>v>0);
+  const avgPrice=prices.length?prices.reduce((s,v)=>s+v,0)/prices.length:0;
+  document.getElementById('k-fob').textContent=fmt(totalFob);
+  document.getElementById('k-fob-sub').textContent=d.length.toLocaleString()+' rows';
+  document.getElementById('k-ship').textContent=fmtN(d.length);
+  document.getElementById('k-ship-sub').textContent='filtered transactions';
+  document.getElementById('k-exp').textContent=fmtN(uniqueExp);
+  document.getElementById('k-exp-sub').textContent='active exporters';
+  document.getElementById('k-dest').textContent=fmtN(uniqueDest);
+  document.getElementById('k-dest-sub').textContent='unique markets';
+  document.getElementById('k-avg').textContent=fmt(avgPrice);
+  document.getElementById('k-avg-sub').textContent='avg unit price';
+}
+
+function renderTrend(){
+  const monthly={};
+  FILTERED.forEach(r=>{
+    const yr=getYear(r)||'?';
+    const mn=getMonth(r);
+    const key=mn?yr+'-'+String(mn).padStart(2,'0'):yr+'-00';
+    monthly[key]=(monthly[key]||0)+fob(r);
+  });
+  const keys=Object.keys(monthly).sort();
+  const labels=keys.map(k=>{const parts=k.split('-');const m=parseInt(parts[1]);return (MONTH_NAMES[m-1]||'')+' '+parts[0];});
+  const vals=keys.map(k=>monthly[k]);
+  if(charts.trend){charts.trend.destroy();}
+  const ctx=document.getElementById('ch-trend').getContext('2d');
+  charts.trend=new Chart(ctx,{type:'line',data:{labels,datasets:[{label:'FOB (USD)',data:vals,borderColor:'#1D9E75',backgroundColor:'rgba(29,158,117,0.08)',tension:0.4,fill:true,pointRadius:3,pointBackgroundColor:'#1D9E75',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>fmt(v)},grid:{color:'rgba(128,128,128,0.08)'}},x:{ticks:{maxRotation:45,font:{size:10}},grid:{display:false}}}}});
+}
+
+function renderCountries(){
+  const agg={};
+  FILTERED.forEach(r=>{const c=country(r)||'Unknown';agg[c]=(agg[c]||0)+fob(r);});
+  const sorted=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const max=sorted[0]?sorted[0][1]:1;
+  const container=document.getElementById('bar-countries');
+  container.innerHTML='';
+  sorted.forEach(([name,val],i)=>{
+    const pct=Math.round(val/max*100);
+    const div=document.createElement('div');div.className='bar-row';
+    div.innerHTML=`<span class="bar-name" title="${name}">${name}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${PALETTE[i%PALETTE.length]};"></div></div><span class="bar-val">${fmt(val)}</span>`;
+    container.appendChild(div);
+  });
+}
+
+function renderHS(){
+  const agg={};
+  FILTERED.forEach(r=>{const h=hs2(r)||'??';agg[h]=(agg[h]||0)+1;});
+  const sorted=Object.entries(agg).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const labels=sorted.map(e=>e[0]);
+  const vals=sorted.map(e=>e[1]);
+  document.getElementById('legend-hs').innerHTML=labels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${PALETTE[i%PALETTE.length]}"></span>HS ${l}</span>`).join('');
+  if(charts.hs){charts.hs.destroy();}
+  const ctx=document.getElementById('ch-hs').getContext('2d');
+  charts.hs=new Chart(ctx,{type:'doughnut',data:{labels:labels.map(l=>'HS '+l),datasets:[{data:vals,backgroundColor:PALETTE.slice(0,labels.length),borderWidth:2,borderColor:'var(--color-background-primary)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw.toLocaleString()+' shipments'}}},cutout:'62%'}});
+}
+
+function renderMode(){
+  const agg={};
+  FILTERED.forEach(r=>{const m=(mode(r)||'Unknown').toUpperCase().substring(0,3);agg[m]=(agg[m]||0)+1;});
+  const sorted=Object.entries(agg).sort((a,b)=>b[1]-a[1]);
+  const labels=sorted.map(e=>e[0]);
+  const vals=sorted.map(e=>e[1]);
+  const colors=['#378ADD','#1D9E75','#D85A30','#BA7517','#7F77DD','#D4537E'];
+  document.getElementById('legend-mode').innerHTML=labels.map((l,i)=>`<span class="legend-item"><span class="legend-dot" style="background:${colors[i%colors.length]}"></span>${l}</span>`).join('');
+  if(charts.mode){charts.mode.destroy();}
+  const ctx=document.getElementById('ch-mode').getContext('2d');
+  charts.mode=new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data:vals,backgroundColor:colors.slice(0,labels.length),borderWidth:2,borderColor:'var(--color-background-primary)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.label+': '+ctx.raw.toLocaleString()}}},cutout:'62%'}});
+}
+
+function renderBubble(){
+  const agg={};
+  FILTERED.forEach(r=>{
+    const h=hs2(r)||'??';
+    if(!agg[h])agg[h]={fob:0,price:0,count:0,priceCount:0};
+    agg[h].fob+=fob(r);
+    const p=unitPrice(r);
+    if(p>0){agg[h].price+=p;agg[h].priceCount++;}
+    agg[h].count++;
+  });
+  const entries=Object.entries(agg).filter(e=>e[1].priceCount>0);
+  const maxCount=Math.max(...entries.map(e=>e[1].count),1);
+  const data=entries.map(([label,d])=>({x:parseFloat((d.price/d.priceCount).toFixed(2)),y:parseFloat((d.fob/1e6).toFixed(2)),r:Math.max(5,Math.round(d.count/maxCount*30)),label:'HS '+label,count:d.count}));
+  if(charts.bubble){charts.bubble.destroy();}
+  const ctx=document.getElementById('ch-bubble').getContext('2d');
+  charts.bubble=new Chart(ctx,{type:'bubble',data:{datasets:[{label:'HS Chapter',data,backgroundColor:data.map((_,i)=>PALETTE[i%PALETTE.length]+'99'),borderColor:data.map((_,i)=>PALETTE[i%PALETTE.length]),borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,layout:{padding:20},plugins:{legend:{display:false},tooltip:{callbacks:{title:ctx=>ctx[0].raw.label,label:ctx=>`Avg price: $${ctx.raw.x.toLocaleString()} | FOB: $${ctx.raw.y.toFixed(1)}M | ${ctx.raw.count} shipments`}}},scales:{x:{title:{display:true,text:'Avg Unit Price (USD)',font:{size:10}},ticks:{callback:v=>'$'+v.toLocaleString()},grid:{color:'rgba(128,128,128,0.08)'}},y:{title:{display:true,text:'Total FOB (USD M)',font:{size:10}},ticks:{callback:v=>'$'+v+'M'},grid:{color:'rgba(128,128,128,0.08)'}}}}}); 
+}
+
+function renderExporterTable(){
+  const agg={};
+  FILTERED.forEach(r=>{
+    const e=exporter(r)||'Unknown';
+    if(!agg[e])agg[e]={fob:0,count:0,price:0,priceCount:0};
+    agg[e].fob+=fob(r);
+    agg[e].count++;
+    const p=unitPrice(r);
+    if(p>0){agg[e].price+=p;agg[e].priceCount++;}
+  });
+  const sorted=Object.entries(agg).sort((a,b)=>b[1].fob-a[1].fob).slice(0,15);
+  const body=document.getElementById('tbl-exp-body');
+  body.innerHTML='';
+  sorted.forEach(([name,d],i)=>{
+    const avgP=d.priceCount?d.price/d.priceCount:0;
+    const badgeClass=i===0?'badge-teal':i<3?'badge-blue':i<7?'badge-amber':'badge-coral';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><span class="badge ${badgeClass}">${i+1}</span></td><td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Outfit',sans-serif;" title="${name}">${name}</td><td>${fmt(d.fob)}</td><td>${d.count.toLocaleString()}</td><td>${fmt(avgP)}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+function renderHeatmap(){
+  const ports=[...new Set(FILTERED.map(portName).filter(Boolean))].sort().slice(0,10);
+  const modes=[...new Set(FILTERED.map(mode).filter(Boolean))].sort().slice(0,8);
+  if(!ports.length||!modes.length){
+    document.getElementById('heatmap-wrap').innerHTML=`<div class="state-msg" style="height:140px;"><div class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></div><p>No port/mode data found in dataset</p></div>`;
+    return;
+  }
+  const matrix={};
+  FILTERED.forEach(r=>{
+    const p=portName(r); const m=mode(r);
+    if(!p||!m)return;
+    if(!matrix[p])matrix[p]={};
+    matrix[p][m]=(matrix[p][m]||0)+fob(r);
+  });
+  const allVals=ports.flatMap(p=>modes.map(m=>matrix[p]?.(m)||0));
+  const maxVal=Math.max(...allVals,1);
+  let html=`<table style="border-collapse:collapse;font-size:11px;width:100%;">`;
+  html+=`<tr><th style="padding:6px 8px;text-align:left;color:var(--color-text-secondary);font-weight:400;border-bottom:0.5px solid var(--color-border-tertiary);">Port</th>`;
+  modes.forEach(m=>html+=`<th style="padding:6px 8px;text-align:center;color:var(--color-text-secondary);font-weight:400;border-bottom:0.5px solid var(--color-border-tertiary);">${m.substring(0,6)}</th>`);
+  html+=`</tr>`;
+  ports.forEach(p=>{
+    html+=`<tr><td style="padding:6px 8px;color:var(--color-text-primary);font-size:11px;border-bottom:0.5px solid var(--color-border-tertiary);white-space:nowrap;max-width:140px;overflow:hidden;text-overflow:ellipsis;">${p}</td>`;
+    modes.forEach(m=>{
+      const v=(matrix[p]?.[m]||0);
+      const ratio=v/maxVal;
+      const alpha=Math.round(ratio*180+10);
+      const bg=`rgba(29,158,117,${(ratio*0.8+0.05).toFixed(2)})`;
+      const textColor=ratio>0.5?'#fff':'var(--color-text-primary)';
+      html+=`<td style="padding:6px 8px;text-align:center;border-bottom:0.5px solid var(--color-border-tertiary);background:${v>0?bg:'transparent'};color:${textColor};border-radius:4px;" title="${p} × ${m}: ${fmt(v)}">${v>0?fmt(v):'—'}</td>`;
+    });
+    html+=`</tr>`;
+  });
+  html+=`</table>`;
+  document.getElementById('heatmap-wrap').innerHTML=html;
+}
+</script>
